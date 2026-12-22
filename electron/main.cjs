@@ -27,6 +27,9 @@ let zapretRoot = null;
 let savedZapretRoot = null;
 let rootValidationError = '';
 let autoStartEnabled = false;
+let appIsElevated = false;
+const elevatedLaunchFlag = '--zapret-elevated';
+const startInTrayFlag = '--start-in-tray';
 
 function getSettingsFilePath() {
   return path.join(app.getPath('userData'), 'app-settings.json');
@@ -136,10 +139,10 @@ async function loadAppSettings() {
 }
 
 function applyAutoStart(enabled) {
-  const loginSettings = { openAtLogin: enabled };
+  const loginSettings = { openAtLogin: enabled, args: enabled ? [startInTrayFlag] : [] };
   if (process.platform === 'win32' && !app.isPackaged) {
     loginSettings.path = process.execPath;
-    loginSettings.args = [path.resolve(__dirname, '..')];
+    loginSettings.args = [path.resolve(__dirname, '..'), ...(enabled ? [startInTrayFlag] : [])];
   }
   app.setLoginItemSettings(loginSettings);
 }
@@ -196,7 +199,7 @@ function runElevated(script, waitForExit = true) {
   const encoded = Buffer.from(elevatedScript, 'utf16le').toString('base64');
   const command =
     "try { $ErrorActionPreference = 'Stop'; " +
-    `$process = Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden ` +
+    `$process = Start-Process -FilePath 'powershell.exe' ${appIsElevated ? '' : '-Verb RunAs '} -WindowStyle Hidden ` +
     `${waitForExit ? '-Wait -PassThru ' : ''}` +
     `-ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand','${encoded}') -ErrorAction Stop; ` +
     `${waitForExit ? "if ($process.ExitCode -ne 0) { throw 'Операция с повышенными правами завершилась с ошибкой.' } " : ''}` +
@@ -204,9 +207,52 @@ function runElevated(script, waitForExit = true) {
   return runPowerShell(command, 120000);
 }
 
+function quoteWindowsArgument(value) {
+  const escaped = String(value)
+    .replace(/(\\*)"/g, '$1$1\\"')
+    .replace(/(\\+)$/g, '$1$1');
+  return `"${escaped}"`;
+}
+
+async function ensureAdministratorApp() {
+  if (process.platform !== 'win32') {
+    appIsElevated = true;
+    return true;
+  }
+
+  const isAdministrator = (await runPowerShell(
+    "([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)",
+  )).toLowerCase() === 'true';
+  if (isAdministrator) {
+    appIsElevated = true;
+    return true;
+  }
+
+  if (process.argv.includes(elevatedLaunchFlag)) {
+    throw new Error('Zapret Desktop запущен без прав администратора после запроса UAC.');
+  }
+
+  const executablePath = process.execPath.replace(/'/g, "''");
+  const relaunchArguments = process.argv.slice(1).filter((argument) => argument !== elevatedLaunchFlag);
+  relaunchArguments.push(elevatedLaunchFlag);
+  const argumentLine = relaunchArguments.map(quoteWindowsArgument).join(' ').replace(/'/g, "''");
+  await runPowerShell(
+    `Start-Process -FilePath '${executablePath}' -ArgumentList '${argumentLine}' -Verb RunAs -WindowStyle Hidden -ErrorAction Stop`,
+  );
+  app.quit();
+  return false;
+}
+
+function zapretConsoleNativeTypeScript() {
+  return (
+    `if (-not ('ZapretConsoleNative' -as [type])) { ` +
+    `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class ZapretConsoleNative { [DllImport("kernel32.dll")] public static extern bool FreeConsole(); [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint processId); [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow); }' }`
+  );
+}
+
 function hideZapretConsoleScript(root) {
   return (
-    `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class ZapretConsoleNative { [DllImport("kernel32.dll")] public static extern bool FreeConsole(); [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint processId); [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow); }'; ` +
+    `${zapretConsoleNativeTypeScript()}; ` +
     `$consoleRoot = [IO.Path]::GetFullPath('${root}').TrimEnd('\\') + '\\'; ` +
     `$consoleDeadline = (Get-Date).AddSeconds(15); ` +
     `while ((Get-Date) -lt $consoleDeadline) { ` +
@@ -445,6 +491,15 @@ ipcMain.handle('zapret:switch-strategy', async (_event, strategy) => {
       "$targets = @(Get-CimInstance Win32_Process -Filter \"Name='winws2.exe' OR Name='winws.exe'\" | " +
       "Where-Object { $_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath).StartsWith($root, [StringComparison]::OrdinalIgnoreCase) }); " +
       "if ($targets.Count -eq 0) { throw 'Запущенный процесс не найден.' }; " +
+      `$serviceKey = 'HKLM:\\System\\CurrentControlSet\\Services\\zapret'; ` +
+      `$serviceConfig = Get-ItemProperty -Path $serviceKey -Name 'zapret-discord-youtube' -ErrorAction SilentlyContinue; ` +
+      `if ($null -ne $serviceConfig) { Set-ItemProperty -Path $serviceKey -Name 'zapret-discord-youtube' -Value '${escapedPath}' -ErrorAction Stop }; ` +
+      zapretConsoleNativeTypeScript() + "; " +
+      "$targets | ForEach-Object { [void][ZapretConsoleNative]::FreeConsole(); " +
+      "if ([ZapretConsoleNative]::AttachConsole([uint32]$_.ProcessId)) { " +
+      "$consoleHandle = [ZapretConsoleNative]::GetConsoleWindow(); " +
+      "if ($consoleHandle -ne [IntPtr]::Zero) { [void][ZapretConsoleNative]::ShowWindow($consoleHandle, 0) }; " +
+      "[void][ZapretConsoleNative]::FreeConsole() } }; " +
       "$oldProcessIds = @($targets | ForEach-Object { $_.ProcessId }); " +
       "$targets | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop }; " +
       "Wait-Process -Id $oldProcessIds -Timeout 10 -ErrorAction SilentlyContinue; " +
@@ -642,7 +697,7 @@ function createTray() {
   tray.on('double-click', showWindow);
 }
 
-function createWindow() {
+function createWindow(startInTray = false) {
   const window = new BrowserWindow({
     width: 800,
     height: 760,
@@ -655,6 +710,7 @@ function createWindow() {
     maximizable: false,
     minimizable: true,
     autoHideMenuBar: true,
+    show: !startInTray,
     icon: appIcon,
     backgroundColor: '#101311',
     title: 'Zapret — управление',
@@ -689,10 +745,12 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+  if (!(await ensureAdministratorApp())) return;
   await loadAppSettings();
+  const startInTray = process.argv.includes(startInTrayFlag);
   Menu.setApplicationMenu(null);
   createTray();
-  createWindow();
+  createWindow(startInTray);
   app.on('activate', () => {
     if (mainWindow) showWindow();
     else if (BrowserWindow.getAllWindows().length === 0) createWindow();

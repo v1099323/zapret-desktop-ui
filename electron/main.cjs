@@ -1,7 +1,8 @@
 const { app, BrowserWindow, Menu, Tray, dialog, ipcMain, nativeImage } = require('electron');
 const { execFile } = require('node:child_process');
 const fs = require('node:fs/promises');
-const { isIP } = require('node:net');
+const { isIP, createConnection } = require('node:net');
+const tls = require('node:tls');
 const path = require('node:path');
 const { deflateSync } = require('node:zlib');
 
@@ -28,6 +29,10 @@ let savedZapretRoot = null;
 let rootValidationError = '';
 let autoStartEnabled = false;
 let appIsElevated = false;
+let zapretSource = 'local';
+let githubVersion = '';
+let savedLocalRoot = null;
+let githubInstallRoot = null;
 const elevatedLaunchFlag = '--zapret-elevated';
 const startInTrayFlag = '--start-in-tray';
 
@@ -100,7 +105,7 @@ async function persistAppSettings(root = zapretRoot, runAtStartup = autoStartEna
   await fs.mkdir(path.dirname(settingsPath), { recursive: true });
   await fs.writeFile(
     settingsPath,
-    JSON.stringify({ root, runAtStartup }, null, 2),
+    JSON.stringify({ root, runAtStartup, zapretSource, githubVersion, localRoot: savedLocalRoot, githubInstallRoot }, null, 2),
     'utf8',
   );
 }
@@ -110,6 +115,10 @@ function getAppSettingsSnapshot() {
     root: zapretRoot,
     rootError: rootValidationError,
     runAtStartup: autoStartEnabled,
+    source: zapretSource,
+    githubVersion,
+    localRoot: savedLocalRoot,
+    githubInstallRoot,
   };
 }
 
@@ -126,8 +135,13 @@ async function loadAppSettings() {
     throw new Error('Файл настроек приложения имеет неверный формат.');
   }
   autoStartEnabled = savedSettings.runAtStartup === true;
+  zapretSource = savedSettings.zapretSource === 'github' ? 'github' : 'local';
+  githubVersion = typeof savedSettings.githubVersion === 'string' ? savedSettings.githubVersion : '';
+  savedLocalRoot = typeof savedSettings.localRoot === 'string' ? savedSettings.localRoot : null;
+  githubInstallRoot = typeof savedSettings.githubInstallRoot === 'string' ? savedSettings.githubInstallRoot : null;
   applyAutoStart(autoStartEnabled);
   if (typeof savedSettings.root !== 'string' || !savedSettings.root) return;
+  if (!savedLocalRoot && zapretSource === 'local') savedLocalRoot = savedSettings.root;
 
   savedZapretRoot = savedSettings.root;
   try {
@@ -219,6 +233,7 @@ async function ensureAdministratorApp() {
     appIsElevated = true;
     return true;
   }
+  if (!app.isPackaged) return true;
 
   const isAdministrator = (await runPowerShell(
     "([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)",
@@ -375,7 +390,7 @@ async function getState() {
       "$service = Get-CimInstance Win32_Service -Filter \"Name='zapret'\" -ErrorAction SilentlyContinue; " +
       "$serviceState = if ($service) { $service.State } else { 'NotInstalled' }; " +
       "$isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator); " +
-      "[pscustomobject]@{ process=[pscustomobject]@{ running=($zapretProcesses.Count -gt 0); count=$zapretProcesses.Count; ids=@($zapretProcesses | ForEach-Object { [int]$_.ProcessId }) }; " +
+      "[pscustomobject]@{ process=[pscustomobject]@{ running=($zapretProcesses.Count -gt 0); count=$zapretProcesses.Count; ids=@($zapretProcesses | ForEach-Object { [int]$_.ProcessId }); roots=@($zapretProcesses | Where-Object { $_.ExecutablePath } | ForEach-Object { [IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($_.ExecutablePath)) } | Sort-Object -Unique) }; " +
       "service=[pscustomobject]@{ installed=($null -ne $service); running=($serviceState -ne 'Stopped' -and $serviceState -ne 'NotInstalled') }; " +
       "elevated=$isAdmin } | ConvertTo-Json -Compress",
   );
@@ -418,7 +433,7 @@ ipcMain.handle('app-settings:choose-root', async () => {
   }
   const result = await dialog.showOpenDialog(mainWindow, {
     title: 'Выберите папку Zapret',
-    defaultPath: savedZapretRoot || defaultZapretDirectory,
+    defaultPath: savedLocalRoot || savedZapretRoot || defaultZapretDirectory,
     properties: ['openDirectory'],
   });
   if (result.canceled) return { canceled: true, settings: getAppSettingsSnapshot() };
@@ -427,8 +442,12 @@ ipcMain.handle('app-settings:choose-root', async () => {
   const previousRoot = zapretRoot;
   const previousSavedRoot = savedZapretRoot;
   const previousError = rootValidationError;
+  const previousSource = zapretSource;
+  const previousLocalRoot = savedLocalRoot;
   zapretRoot = selectedRoot;
   savedZapretRoot = selectedRoot;
+  savedLocalRoot = selectedRoot;
+  zapretSource = 'local';
   rootValidationError = '';
   try {
     await persistAppSettings();
@@ -436,9 +455,172 @@ ipcMain.handle('app-settings:choose-root', async () => {
     zapretRoot = previousRoot;
     savedZapretRoot = previousSavedRoot;
     rootValidationError = previousError;
+    zapretSource = previousSource;
+    savedLocalRoot = previousLocalRoot;
     throw error;
   }
   return { canceled: false, settings: getAppSettingsSnapshot() };
+});
+
+ipcMain.handle('app-settings:set-source', async (_event, source) => {
+  if (!['local', 'github'].includes(source)) throw new Error('Выберите источник Zapret.');
+  if (source === 'local') {
+    if (!savedLocalRoot) throw new Error('Выберите локальную папку Zapret.');
+    zapretRoot = await validateZapretFolder(savedLocalRoot);
+    savedZapretRoot = zapretRoot;
+  } else if (githubVersion) {
+    const managedRoot = githubInstallRoot || path.join(app.getPath('userData'), 'zapret-downloads', githubVersion.replace(/[^\w.-]/g, '_'));
+    zapretRoot = await validateZapretFolder(managedRoot);
+    savedZapretRoot = zapretRoot;
+  }
+  zapretSource = source;
+  await persistAppSettings();
+  return getAppSettingsSnapshot();
+});
+
+async function getLatestZapretRelease() {
+  const response = await fetch('https://api.github.com/repos/Flowseal/zapret-discord-youtube/releases/latest', {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Zapret-Desktop' },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`GitHub вернул HTTP ${response.status}.`);
+  const release = await response.json();
+  if (!release.tag_name || !release.zipball_url) throw new Error('GitHub не вернул архив последнего релиза.');
+  return release;
+}
+
+async function listGithubInstallations() {
+  const managedDirectory = path.join(app.getPath('userData'), 'zapret-downloads');
+  let entries;
+  try { entries = await fs.readdir(managedDirectory, { withFileTypes: true }); }
+  catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+  const installs = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.download-')) continue;
+    const installPath = path.join(managedDirectory, entry.name);
+    try { await validateZapretFolder(installPath); } catch { continue; }
+    let version = entry.name;
+    try {
+      const metadata = JSON.parse(await fs.readFile(path.join(installPath, '.zapret-desktop-release.json'), 'utf8'));
+      if (typeof metadata.version === 'string') version = metadata.version;
+    } catch {}
+    installs.push({ path: installPath, version, current: Boolean(zapretRoot && path.resolve(zapretRoot) === path.resolve(installPath)) });
+  }
+  return installs.sort((left, right) => Number(right.current) - Number(left.current)
+    || right.version.localeCompare(left.version, undefined, { numeric: true, sensitivity: 'base' }));
+}
+
+ipcMain.handle('app-settings:list-github-installs', () => listGithubInstallations());
+
+ipcMain.handle('app-settings:select-github-install', async (_event, installPath) => {
+  const managedDirectory = path.resolve(app.getPath('userData'), 'zapret-downloads');
+  const selectedPath = path.resolve(String(installPath || ''));
+  const relativePath = path.relative(managedDirectory, selectedPath);
+  if (!relativePath || relativePath.startsWith('..') || path.isAbsolute(relativePath)) throw new Error('Некорректная папка релиза.');
+  const state = zapretRoot ? await getState() : null;
+  if (state?.process.running || state?.service.running) throw new Error('Остановите стратегию перед сменой версии Zapret.');
+  const validatedRoot = await validateZapretFolder(selectedPath);
+  let version = path.basename(selectedPath);
+  try {
+    const metadata = JSON.parse(await fs.readFile(path.join(validatedRoot, '.zapret-desktop-release.json'), 'utf8'));
+    if (typeof metadata.version === 'string') version = metadata.version;
+  } catch {}
+  const previous = { root: zapretRoot, saved: savedZapretRoot, source: zapretSource, version: githubVersion, installRoot: githubInstallRoot };
+  zapretRoot = validatedRoot;
+  savedZapretRoot = validatedRoot;
+  zapretSource = 'github';
+  githubVersion = version;
+  githubInstallRoot = validatedRoot;
+  try { await persistAppSettings(); } catch (error) {
+    zapretRoot = previous.root; savedZapretRoot = previous.saved; zapretSource = previous.source; githubVersion = previous.version; githubInstallRoot = previous.installRoot;
+    throw error;
+  }
+  return getAppSettingsSnapshot();
+});
+
+ipcMain.handle('app-settings:delete-github-install', async (_event, installPath) => {
+  const managedDirectory = path.resolve(app.getPath('userData'), 'zapret-downloads');
+  const selectedPath = path.resolve(String(installPath || ''));
+  const relativePath = path.relative(managedDirectory, selectedPath);
+  if (!relativePath || relativePath.startsWith('..') || path.isAbsolute(relativePath)) throw new Error('Некорректная папка релиза.');
+  if (zapretRoot && path.resolve(zapretRoot) === selectedPath) throw new Error('Нельзя удалить активную версию. Сначала выберите другую версию или локальную папку.');
+  const state = zapretRoot ? await getState() : null;
+  if (state?.process.running || state?.service.running) throw new Error('Остановите стратегию перед удалением версии.');
+  await validateZapretFolder(selectedPath);
+  await fs.rm(selectedPath, { recursive: true, force: false });
+  return listGithubInstallations();
+});
+
+ipcMain.handle('app-settings:check-github-update', async () => {
+  const release = await getLatestZapretRelease();
+  const installs = await listGithubInstallations();
+  const latestDownloaded = installs.find((installation) => installation.version === release.tag_name) || null;
+  return {
+    latestVersion: release.tag_name,
+    installedVersion: githubVersion,
+    updateAvailable: zapretSource !== 'github' || githubVersion !== release.tag_name,
+    latestDownloaded,
+  };
+});
+
+ipcMain.handle('app-settings:install-github', async () => {
+  if (zapretRoot) {
+    const state = await getState();
+    if (state.process.running || state.service.running) throw new Error('Остановите стратегию перед установкой или обновлением Zapret.');
+  }
+  const release = await getLatestZapretRelease();
+  const version = release.tag_name.replace(/[^\w.-]/g, '_');
+  const managedDirectory = path.join(app.getPath('userData'), 'zapret-downloads');
+  let targetRoot = path.join(managedDirectory, version);
+  await fs.mkdir(managedDirectory, { recursive: true });
+  let alreadyInstalled = false;
+  try { await validateZapretFolder(targetRoot); alreadyInstalled = true; } catch {}
+  if (!alreadyInstalled) {
+    try { await fs.access(targetRoot); targetRoot = path.join(managedDirectory, `${version}-${Date.now()}`); } catch {}
+  }
+  if (!alreadyInstalled) {
+    const temporaryDirectory = await fs.mkdtemp(path.join(managedDirectory, '.download-'));
+    try {
+      const archive = await fetch(release.zipball_url, { headers: { 'User-Agent': 'Zapret-Desktop' }, signal: AbortSignal.timeout(120000) });
+      if (!archive.ok) throw new Error(`Не удалось скачать релиз: HTTP ${archive.status}.`);
+      const archivePath = path.join(temporaryDirectory, 'release.zip');
+      await fs.writeFile(archivePath, Buffer.from(await archive.arrayBuffer()));
+      const extractPath = path.join(temporaryDirectory, 'extract');
+      await fs.mkdir(extractPath);
+      const quote = (value) => `'${value.replace(/'/g, "''")}'`;
+      await runPowerShell(`Expand-Archive -LiteralPath ${quote(archivePath)} -DestinationPath ${quote(extractPath)} -Force`, 120000);
+      const entries = await fs.readdir(extractPath, { withFileTypes: true });
+      let extractedRoot;
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        try { extractedRoot = await validateZapretFolder(path.join(extractPath, entry.name)); break; } catch {}
+      }
+      if (!extractedRoot) throw new Error('В загруженном архиве нет папки Zapret с нужными файлами.');
+      if (zapretRoot) {
+        for (const relativePath of ['lists/list-general-user.txt', 'lists/list-exclude-user.txt', 'lists/ipset-exclude-user.txt', 'utils/game_filter.enabled', 'utils/youtube_ws.enabled']) {
+          try { await fs.copyFile(path.join(zapretRoot, relativePath), path.join(extractedRoot, relativePath)); }
+          catch (error) { if (error.code !== 'ENOENT') throw error; }
+        }
+      }
+      await fs.rename(extractedRoot, targetRoot);
+      await fs.writeFile(path.join(targetRoot, '.zapret-desktop-release.json'), JSON.stringify({ version: release.tag_name }, null, 2), 'utf8');
+    } finally {
+      await fs.rm(temporaryDirectory, { recursive: true, force: true });
+    }
+  }
+  const previous = { root: zapretRoot, saved: savedZapretRoot, source: zapretSource, version: githubVersion, installRoot: githubInstallRoot };
+  zapretRoot = await validateZapretFolder(targetRoot);
+  savedZapretRoot = zapretRoot;
+  zapretSource = 'github';
+  githubVersion = release.tag_name;
+  githubInstallRoot = targetRoot;
+  rootValidationError = '';
+  try { await persistAppSettings(); } catch (error) {
+    zapretRoot = previous.root; savedZapretRoot = previous.saved; zapretSource = previous.source; githubVersion = previous.version;
+    githubInstallRoot = previous.installRoot;
+    throw error;
+  }
+  return getAppSettingsSnapshot();
 });
 
 ipcMain.handle('app-settings:set-autostart', async (_event, enabled) => {
@@ -569,6 +751,80 @@ ipcMain.handle('zapret:save-user-list', async (_event, name, content) => {
   await fs.writeFile(userListPaths[name], normalized, 'utf8');
   const fileName = path.basename(userListPaths[name]);
   return { message: `${fileName} сохранён.` };
+});
+
+ipcMain.handle('zapret:diagnose-site', async (_event, rawUrl) => {
+  const state = await getState();
+  if (!state.process.running && !state.service.running) {
+    throw new Error('Сначала запустите стратегию или службу Zapret.');
+  }
+  if (typeof rawUrl !== 'string' || rawUrl.length > 2048) throw new Error('Укажите корректный адрес сайта.');
+  let url;
+  try {
+    url = new URL(rawUrl.includes('://') ? rawUrl : `https://${rawUrl}`);
+  } catch {
+    throw new Error('Укажите корректный адрес сайта.');
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('Для проверки укажите адрес сайта с HTTP или HTTPS.');
+  }
+  const startedAt = Date.now();
+  try {
+    const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(10000), redirect: 'follow' });
+    await response.body?.cancel();
+    return { ok: response.ok, status: response.status, latency: Date.now() - startedAt, url: url.href };
+  } catch (error) {
+    return { ok: false, status: null, latency: Date.now() - startedAt, url: url.href, error: error.message };
+  }
+});
+
+ipcMain.handle('zapret:diagnose-endpoint', async (_event, endpoint) => {
+  if (!endpoint || typeof endpoint.host !== 'string' || typeof endpoint.name !== 'string') {
+    throw new Error('Некорректный адрес для теста.');
+  }
+  const host = endpoint.host;
+  const pingProbe = new Promise((resolve) => {
+    execFile('ping.exe', ['-n', '1', '-w', '1200', host], { windowsHide: true, timeout: 2500 }, (_error, stdout) => {
+      const match = stdout.match(/(?:time|время)[=<]\s*(\d+(?:[.,]\d+)?)\s*(?:ms|мс)/i);
+      if (match) {
+        resolve(`${Math.round(Number(match[1].replace(',', '.')))} ms`);
+        return;
+      }
+      const startedAt = Date.now();
+      const socket = createConnection({ host, port: 443, timeout: 2500 });
+      socket.once('connect', () => { socket.destroy(); resolve(`${Date.now() - startedAt} ms`); });
+      socket.once('error', () => resolve('Timeout'));
+      socket.once('timeout', () => { socket.destroy(); resolve('Timeout'); });
+    });
+  });
+  const probeTls = (version) => new Promise((resolve) => {
+    const socket = tls.connect({
+      host,
+      port: 443,
+      servername: isIP(host) ? undefined : host,
+      minVersion: version,
+      maxVersion: version,
+      rejectUnauthorized: false,
+      timeout: 3500,
+    });
+    socket.once('secureConnect', () => { socket.destroy(); resolve('OK'); });
+    socket.once('error', () => resolve('ERROR'));
+    socket.once('timeout', () => { socket.destroy(); resolve('ERROR'); });
+  });
+  const tlsProbe = endpoint.tlsSupported === false
+    ? Promise.resolve(['UNSUP', 'UNSUP'])
+    : Promise.all([probeTls('TLSv1.2'), probeTls('TLSv1.3')]);
+  const httpProbe = endpoint.httpUrl ? (async () => {
+    try {
+      const response = await fetch(endpoint.httpUrl, { method: 'GET', signal: AbortSignal.timeout(5000), redirect: 'follow' });
+      await response.body?.cancel();
+      return response.ok || response.status < 500 ? 'OK' : 'ERROR';
+    } catch {
+      return 'ERROR';
+    }
+  })() : Promise.resolve('UNSUP');
+  const [ping, [tls12, tls13], http] = await Promise.all([pingProbe, tlsProbe, httpProbe]);
+  return { name: endpoint.name, http, tls12, tls13, ping };
 });
 
 function getWindowFromEvent(event) {

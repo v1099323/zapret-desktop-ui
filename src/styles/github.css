@@ -1,0 +1,114 @@
+.github-install-state {
+	display: grid;
+	gap: 8px;
+	padding: 10px 0 0;
+}
+.github-install-state p {
+	margin: 0;
+}
+.github-installed {
+	color: var(--accent);
+	font-size: 10px;
+	font-weight: 700;
+}
+.github-install-state .button {
+	width: 100%;
+}
+.github-release-list {
+	display: grid;
+	gap: 7px;
+	max-height: 205px;
+	margin-top: 12px;
+	padding-right: 4px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.github-release-heading {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 3px 1px;
+	color: #b7c1b9;
+	background: #131714;
+	font-size: 10px;
+}
+.github-release-heading span {
+	padding: 3px 7px;
+	border: 1px solid #334039;
+	border-radius: 12px;
+	color: var(--accent);
+	background: #1b231d;
+	font:
+		9px Consolas,
+		monospace;
+}
+.github-release-item {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	padding: 9px;
+	border: 1px solid #2b342e;
+	border-radius: 7px;
+	background: #171c18;
+}
+.github-release-item.current {
+	border-color: var(--accent-strong);
+	background: var(--accent-panel);
+}
+.github-release-item > div:first-child {
+	min-width: 0;
+}
+.github-release-item strong,
+.github-release-item small {
+	display: block;
+}
+.github-release-item strong {
+	color: #e1e9e2;
+	font-size: 10px;
+	overflow-wrap: anywhere;
+}
+.github-release-item small {
+	margin-top: 3px;
+	color: var(--muted);
+	font-size: 8px;
+}
+.github-release-actions {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 5px;
+}
+.github-release-actions .button {
+	min-height: 30px;
+	padding: 0 9px;
+	font-size: 9px;
+}
+.release-delete {
+	min-height: 30px;
+	padding: 0 10px;
+	border: 1px solid #4b3030;
+	border-radius: 8px;
+	color: #df9b9b;
+	background: linear-gradient(180deg, #2c1d1d, #241717);
+	font-size: 9px;
+	cursor: pointer;
+	transition:
+		border-color 0.15s ease,
+		color 0.15s ease,
+		background 0.15s ease,
+		transform 0.15s ease;
+}
+.release-delete:hover:not(:disabled) {
+	border-color: #8b4545;
+	color: #ffd2d2;
+	background: #3a2020;
+	transform: translateY(-1px);
+}
+.release-delete:disabled {
+	cursor: not-allowed;
+	opacity: 0.45;
+}

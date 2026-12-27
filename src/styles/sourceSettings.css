@@ -1,0 +1,99 @@
+.zapret-source-setting {
+	display: grid;
+	gap: 8px;
+	margin: 18px 0 16px;
+	padding: 14px;
+	border: 1px solid var(--line);
+	border-radius: 9px;
+	background: #131714;
+}
+.zapret-source-setting > .field-label {
+	margin-bottom: 0;
+}
+.source-option {
+	display: flex;
+	align-items: flex-start;
+	gap: 9px;
+	padding: 10px;
+	border: 1px solid #29312b;
+	border-radius: 7px;
+	color: #dce5de;
+	background: #171c18;
+	cursor: pointer;
+}
+.source-option.selected {
+	border-color: var(--accent-strong);
+	background: var(--accent-panel);
+}
+.source-option input {
+	appearance: none;
+	flex: 0 0 18px;
+	width: 18px;
+	height: 18px;
+	margin: 1px 0 0;
+	border: 2px solid #718076;
+	border-radius: 50%;
+	background: #101411;
+	display: grid;
+	place-items: center;
+	accent-color: var(--accent);
+}
+.source-option input:checked {
+	border-color: var(--accent);
+	background: var(--accent);
+}
+.source-option input:checked::after {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #101411;
+}
+.source-option input:disabled {
+	opacity: 1;
+}
+.source-option span {
+	display: grid;
+	gap: 3px;
+}
+.source-option strong {
+	font-size: 11px;
+}
+.source-option small,
+.github-update-status {
+	color: var(--muted);
+	font-size: 9px;
+}
+.source-current {
+	margin: 0;
+	color: var(--accent);
+	font-size: 10px;
+	font-weight: 700;
+}
+.source-running-hint,
+.control-hint {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 9px 0 14px;
+	padding: 10px 13px;
+	border: 1px solid #66512a;
+	border-radius: 9px;
+	color: #f0d99e;
+	background: #2b2417;
+	font-size: 11px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+.source-running-hint::before,
+.control-hint::before {
+	content: '?';
+	flex: 0 0 18px;
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	color: #f0d99e;
+	background: #4a3a1c;
+}

@@ -1,0 +1,100 @@
+.diagnostics {
+	margin-top: 16px;
+}
+.diagnostic-tabs {
+	display: flex;
+	gap: 6px;
+	margin: -5px 0 14px;
+	padding: 4px;
+	overflow-x: auto;
+	border: 1px solid var(--line);
+	border-radius: 9px;
+	background: #111512;
+}
+.diagnostic-tabs button {
+	flex: 1 0 auto;
+	padding: 10px 13px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	color: #98a39a;
+	background: transparent;
+	font-size: 10px;
+	font-weight: 700;
+}
+.diagnostic-tabs button:hover {
+	color: #e6eee8;
+	background: #1b211d;
+}
+.diagnostic-tabs button.selected {
+	border-color: var(--accent-strong);
+	color: var(--accent);
+	background: var(--accent-dark);
+}
+.diagnostic-grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 14px;
+}
+.diagnostic-grid.single {
+	grid-template-columns: 1fr;
+}
+.diagnostic-card {
+	min-width: 0;
+	padding: 17px;
+	border: 1px solid #29312b;
+	border-radius: 10px;
+	background: #131714;
+}
+.diagnostic-card h4 {
+	margin: 0;
+	color: #e4ebe5;
+	font-size: 13px;
+}
+.diagnostic-card p {
+	min-height: 34px;
+	margin: 7px 0 13px;
+	color: var(--muted);
+	font-size: 10px;
+	line-height: 1.6;
+}
+.diagnostic-card input,
+.diagnostic-card textarea {
+	width: 100%;
+	margin-bottom: 10px;
+	padding: 10px 11px;
+	border: 1px solid #313a34;
+	border-radius: 7px;
+	color: #e7ece8;
+	background: #101411;
+	outline: none;
+	font:
+		11px Consolas,
+		monospace;
+	resize: vertical;
+}
+.diagnostic-card input:focus,
+.diagnostic-card textarea:focus {
+	border-color: var(--accent-border);
+}
+.diagnostic-card .button {
+	width: 100%;
+}
+.diagnostic-result {
+	margin-top: 10px;
+	padding: 9px 10px;
+	border-radius: 7px;
+	font-size: 10px;
+}
+.diagnostic-result.ok {
+	color: var(--accent);
+	background: var(--accent-panel);
+}
+.diagnostic-result.failed {
+	color: #f0a7a7;
+	background: #2a1919;
+}
+.diagnostic-results {
+	display: grid;
+	gap: 5px;
+	margin-top: 12px;
+}

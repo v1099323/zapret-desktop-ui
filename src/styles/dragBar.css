@@ -1,0 +1,31 @@
+.drag-bar {
+	position: fixed;
+	z-index: 900;
+	top: 0;
+	right: 0;
+	left: 0;
+	height: 34px;
+	display: grid;
+	place-items: center;
+	border-bottom: 1px solid var(--line);
+	background: rgba(23, 28, 25, 0.92);
+	backdrop-filter: blur(12px);
+	-webkit-app-region: drag;
+}
+.drag-bar-grip {
+	width: 52px;
+	height: 5px;
+	border-radius: 999px;
+	background: var(--accent-border);
+	box-shadow: 0 0 8px var(--accent-shadow);
+	transition:
+		background 0.15s ease,
+		box-shadow 0.15s ease;
+}
+.drag-bar:hover {
+	background: var(--accent-surface);
+}
+.drag-bar:hover .drag-bar-grip {
+	background: var(--accent);
+	box-shadow: 0 0 12px var(--accent-glow);
+}

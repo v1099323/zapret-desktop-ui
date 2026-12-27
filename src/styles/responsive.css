@@ -1,0 +1,39 @@
+@media (max-width: 850px) {
+	.shell {
+		padding: 62px 22px 22px;
+	}
+	.header-actions {
+		gap: 6px;
+	}
+	.header-select {
+		min-width: 90px;
+		padding-right: 20px;
+	}
+	.language-select {
+		min-width: 105px;
+	}
+	.connection {
+		font-size: 10px;
+	}
+	.window-control {
+		width: 29px;
+	}
+	.content-grid {
+		grid-template-columns: 1fr;
+	}
+	.diagnostic-grid {
+		grid-template-columns: 1fr;
+	}
+	.list-tabs {
+		flex-wrap: wrap;
+	}
+	.list-tab {
+		flex-basis: 30%;
+	}
+	.hero {
+		min-height: 155px;
+	}
+	.status-visual {
+		margin-right: 0;
+	}
+}

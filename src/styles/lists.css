@@ -1,0 +1,118 @@
+.list-browser {
+	margin-top: 16px;
+}
+.list-tabs {
+	display: flex;
+	gap: 4px;
+	padding: 4px;
+	overflow-x: auto;
+	border: 1px solid var(--line);
+	border-radius: 10px 10px 0 0;
+	background: #141815;
+}
+.list-tab {
+	flex: 1 0 0;
+	min-width: 150px;
+	padding: 10px 12px;
+	border: 1px solid transparent;
+	border-radius: 7px;
+	color: #aab4ac;
+	background: transparent;
+	text-align: left;
+	font-size: 11px;
+	font-weight: 700;
+	white-space: nowrap;
+}
+.list-tab:hover {
+	color: #e6eee8;
+	background: #1b211d;
+}
+.list-tab.selected {
+	border-color: var(--accent-strong);
+	color: #e6eee8;
+	background: var(--accent-dark);
+}
+.list-tab small {
+	display: block;
+	margin-top: 4px;
+	color: #78827a;
+	font:
+		9px Consolas,
+		monospace;
+	font-weight: 400;
+}
+.tab-dirty {
+	margin-left: 5px;
+	color: #ffd27b;
+}
+.list-panel {
+	min-width: 0;
+	margin-top: 8px;
+	padding: 20px;
+}
+.list-heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 10px;
+}
+.list-heading h3 {
+	margin: 0;
+	font-size: 15px;
+}
+.list-heading .eyebrow {
+	overflow-wrap: anywhere;
+	font-size: 9px;
+}
+.list-dirty {
+	flex: 0 0 auto;
+	padding-top: 2px;
+	color: #879189;
+	font:
+		9px Consolas,
+		monospace;
+}
+.list-dirty.unsaved {
+	color: #ffd27b;
+}
+.list-description {
+	min-height: 32px;
+	margin: 10px 0;
+	color: var(--muted);
+	font-size: 10px;
+	line-height: 1.6;
+}
+.list-editor {
+	display: block;
+	width: 100%;
+	min-height: 142px;
+	padding: 11px;
+	resize: vertical;
+	border: 1px solid #313a34;
+	border-radius: 8px;
+	color: #dce5de;
+	background: #111512;
+	font:
+		11px/1.65 Consolas,
+		monospace;
+	outline: none;
+}
+.list-editor:focus {
+	border-color: var(--accent-border);
+}
+.list-editor:disabled {
+	opacity: 0.58;
+}
+.list-actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 10px;
+}
+.save-button {
+	min-height: 35px;
+	padding: 0 11px;
+	font-size: 10px;
+}
+.save-button {
+	flex: 0 0 auto;
+}

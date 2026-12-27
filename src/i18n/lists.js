@@ -1,0 +1,53 @@
+export const lists = {
+	ru: {
+		userLists: 'Пользовательские списки',
+		chooseUserList: 'Выбор пользовательского списка',
+		listGeneralTitle: 'Общий список',
+		listGeneralDescription: 'Домены для обработки выбранной стратегией.',
+		listExcludeTitle: 'Исключения',
+		listExcludeDescription: 'Домены, которые нужно исключить из обработки.',
+		listIpsetTitle: 'IP-исключения',
+		listIpsetDescription: 'IPv4/IPv6 адреса и подсети CIDR, исключаемые из обработки.',
+		unsaved: 'НЕ СОХРАНЕНО',
+		saved: 'СОХРАНЕНО',
+		listFormat: 'По одной записи на строку; строки с # — комментарии.',
+		applyNextRun: 'Изменения применятся при следующем запуске.',
+		save: 'Сохранить',
+		localControl: 'Локальное управление · {count} сценариев',
+		listSaved: 'Список {file} сохранён.'
+	},
+	en: {
+		userLists: 'User lists',
+		chooseUserList: 'Choose a user list',
+		listGeneralTitle: 'General list',
+		listGeneralDescription: 'Domains processed by the selected strategy.',
+		listExcludeTitle: 'Exclusions',
+		listExcludeDescription: 'Domains to exclude from processing.',
+		listIpsetTitle: 'IP exclusions',
+		listIpsetDescription: 'IPv4/IPv6 addresses and CIDR subnets excluded from processing.',
+		unsaved: 'UNSAVED',
+		saved: 'SAVED',
+		listFormat: 'One entry per line; lines starting with # are comments.',
+		applyNextRun: 'Changes apply the next time you start a strategy.',
+		save: 'Save',
+		localControl: 'Local control · {count} strategies',
+		listSaved: 'Saved {file}.'
+	},
+	ja: {
+		userLists: 'ユーザーリスト',
+		chooseUserList: 'ユーザーリストを選択',
+		listGeneralTitle: '一般リスト',
+		listGeneralDescription: '選択したストラテジーで処理するドメイン。',
+		listExcludeTitle: '除外リスト',
+		listExcludeDescription: '処理から除外するドメイン。',
+		listIpsetTitle: 'IP 除外',
+		listIpsetDescription: '処理から除外する IPv4/IPv6 アドレスと CIDR サブネット。',
+		unsaved: '未保存',
+		saved: '保存済み',
+		listFormat: '1 行に 1 件入力してください。# で始まる行はコメントです。',
+		applyNextRun: '変更は次回の起動時に適用されます。',
+		save: '保存',
+		localControl: 'ローカル管理 · ストラテジー {count} 件',
+		listSaved: '{file} を保存しました。'
+	}
+}

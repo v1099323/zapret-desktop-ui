@@ -1,0 +1,28 @@
+.setup-shell {
+	display: grid;
+	place-items: center;
+	min-height: 100vh;
+	padding: 24px;
+}
+.setup-content {
+	display: grid;
+	justify-items: center;
+	gap: 14px;
+	width: min(100%, 520px);
+}
+.setup-loading {
+	color: var(--muted);
+	font-size: 13px;
+}
+.setup-folder-button {
+	min-width: 250px;
+	padding: 0 22px;
+}
+.setup-error,
+.settings-error {
+	margin: 0;
+	color: #f0c4b8;
+	font-size: 11px;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}

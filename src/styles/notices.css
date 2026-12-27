@@ -1,0 +1,79 @@
+footer {
+	justify-content: space-between;
+	margin-top: 18px;
+	color: #68716a;
+	font-size: 10px;
+}
+.refresh,
+.notice-close {
+	padding: 4px;
+	border: 0;
+	color: #a4aea6;
+	background: transparent;
+	font-size: 10px;
+}
+.refresh:hover {
+	color: var(--accent);
+}
+.notice-slot {
+	height: 54px;
+	margin-bottom: 10px;
+}
+.notice {
+	position: relative;
+	overflow: hidden;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	padding: 10px 13px;
+	border: 1px solid #395037;
+	border-radius: 9px;
+	color: #cae9bd;
+	background: #1b261a;
+	font-size: 11px;
+}
+.notice > span {
+	display: grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #2b4227;
+}
+.notice p {
+	flex: 1;
+	margin: 0;
+}
+.notice.error {
+	border-color: #654139;
+	color: #f0c4b8;
+	background: #2a1c19;
+}
+.notice.error > span {
+	background: #503027;
+}
+.notice-close {
+	color: inherit;
+	font-size: 17px;
+}
+.notice > .notice-timer {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: block;
+	width: auto;
+	height: 2px;
+	min-height: 0;
+	flex: none;
+	border-radius: 0;
+	background: #9bd17d;
+	transform-origin: left center;
+	animation: notice-countdown 3s linear forwards;
+}
+@keyframes notice-countdown {
+	to {
+		transform: scaleX(0);
+	}
+}

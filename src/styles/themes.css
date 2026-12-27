@@ -1,0 +1,87 @@
+:root {
+	font-family: 'Segoe UI', sans-serif;
+	color: #eef3ef;
+	background: #101311;
+	font-synthesis: none;
+	text-rendering: optimizeLegibility;
+	--muted: #89938b;
+	--line: #272d29;
+	--panel: #171c19;
+	--accent: #a7f276;
+	--accent-dark: #1d2c1a;
+	--accent-surface: #1b251a;
+	--accent-border: #536e47;
+	--accent-strong: #394b32;
+	--accent-panel: #171f16;
+	--accent-ring: #526e45;
+	--accent-ring-inner: #739257;
+	--accent-hover: #b9ff8c;
+	--accent-glow: #a7f276aa;
+	--accent-shadow: #a7f27618;
+	--accent-button-text: #14200f;
+	--ambient-glow: rgba(80, 119, 62, 0.12);
+}
+
+:root[data-theme='purple'] {
+	--accent: #c3a1ff;
+	--accent-dark: #261d36;
+	--accent-surface: #20192b;
+	--accent-border: #614d7a;
+	--accent-strong: #55416c;
+	--accent-panel: #221a2f;
+	--accent-ring: #5a4674;
+	--accent-ring-inner: #8063a1;
+	--accent-hover: #d2baff;
+	--accent-glow: #c3a1ffaa;
+	--accent-shadow: #c3a1ff18;
+	--accent-button-text: #1e1729;
+	--ambient-glow: rgba(115, 77, 155, 0.16);
+}
+
+:root[data-theme='ocean'] {
+	--accent: #70ccff;
+	--accent-dark: #172a39;
+	--accent-surface: #17232d;
+	--accent-border: #45677c;
+	--accent-strong: #34566c;
+	--accent-panel: #17252f;
+	--accent-ring: #3e6680;
+	--accent-ring-inner: #5d8ca8;
+	--accent-hover: #a0deff;
+	--accent-glow: #70ccffaa;
+	--accent-shadow: #70ccff18;
+	--accent-button-text: #10212d;
+	--ambient-glow: rgba(47, 112, 150, 0.17);
+}
+
+:root[data-theme='amber'] {
+	--accent: #ffc36b;
+	--accent-dark: #382818;
+	--accent-surface: #2b2117;
+	--accent-border: #806039;
+	--accent-strong: #6b4d2a;
+	--accent-panel: #2a2118;
+	--accent-ring: #76552d;
+	--accent-ring-inner: #a4773e;
+	--accent-hover: #ffda9d;
+	--accent-glow: #ffc36baa;
+	--accent-shadow: #ffc36b18;
+	--accent-button-text: #2b1d0d;
+	--ambient-glow: rgba(158, 103, 37, 0.16);
+}
+
+:root[data-theme='rose'] {
+	--accent: #ff91b5;
+	--accent-dark: #38202b;
+	--accent-surface: #2c1c25;
+	--accent-border: #805065;
+	--accent-strong: #6c3e54;
+	--accent-panel: #2b1d26;
+	--accent-ring: #77475d;
+	--accent-ring-inner: #a4647f;
+	--accent-hover: #ffb4cc;
+	--accent-glow: #ff91b5aa;
+	--accent-shadow: #ff91b518;
+	--accent-button-text: #2d1720;
+	--ambient-glow: rgba(150, 65, 99, 0.16);
+}

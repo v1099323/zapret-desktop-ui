@@ -1,0 +1,79 @@
+.diagnostic-console {
+	max-height: 360px;
+	min-height: 150px;
+	margin: 14px 0 0;
+	padding: 13px;
+	overflow: auto;
+	border: 1px solid #29312b;
+	border-radius: 8px;
+	color: #b7c8b9;
+	background: #0c100d;
+	font:
+		10px/1.65 Consolas,
+		monospace;
+	white-space: pre;
+}
+.diagnostic-console-line.green {
+	color: #91db9a;
+}
+.diagnostic-console-line.yellow {
+	color: #e7cb7f;
+}
+.diagnostic-console-line.red {
+	color: #eb9999;
+}
+.diagnostic-top {
+	margin-top: 15px;
+	padding: 13px;
+	border: 1px solid var(--accent-strong);
+	border-radius: 9px;
+	background: var(--accent-panel);
+}
+.diagnostic-top h4 {
+	margin: 0 0 9px;
+	color: var(--accent);
+}
+.diagnostic-top-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 0;
+	border-top: 1px solid #ffffff12;
+	color: #e4ebe5;
+	font-size: 11px;
+}
+.diagnostic-top-row > span {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.diagnostic-top-row b {
+	margin-right: 7px;
+	color: var(--accent);
+}
+.diagnostic-top-row small {
+	display: block;
+	margin: 3px 0 0 23px;
+	color: var(--muted);
+	font-size: 9px;
+}
+.diagnostic-top-row .button {
+	flex: 0 0 auto;
+	width: auto;
+	min-width: 88px;
+	min-height: 32px;
+}
+.diagnostic-row {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 7px 9px;
+	border-radius: 6px;
+	color: #cbd4cd;
+	background: #1b211d;
+	font-size: 10px;
+}
+.diagnostic-row span {
+	color: var(--muted);
+}

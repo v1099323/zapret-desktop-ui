@@ -1,0 +1,144 @@
+.settings-about {
+	margin-top: 22px;
+	padding-top: 16px;
+	border-top: 1px solid var(--line);
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.settings-about__box {
+	width: 100%;
+	margin-top: 15px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 15px;
+}
+
+.settings-about__box p {
+	display: block;
+	color: var(--muted);
+	font-size: 12px;
+}
+
+.settings-about-brand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.settings-about-mark {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border: 1px solid var(--accent-border);
+	border-radius: 7px;
+	color: var(--accent);
+	background: var(--accent-surface);
+	font-size: 11px;
+	font-weight: 800;
+}
+.settings-about-brand strong {
+	color: #e6eee8;
+	font-size: 12px;
+	letter-spacing: 0.2px;
+}
+.settings-about-version {
+	padding: 2px 8px;
+	border: 1px solid var(--accent-strong);
+	border-radius: 999px;
+	color: var(--accent);
+	background: var(--accent-panel);
+	font:
+		9px Consolas,
+		monospace;
+}
+.settings-about-update {
+	display: grid;
+	justify-items: center;
+	gap: 10px;
+	width: 100%;
+	margin-top: 8px;
+}
+.settings-about-update-button {
+	width: 100%;
+	min-height: 36px;
+	padding: 7px 14px;
+	border-radius: 9px;
+	font-size: 11px;
+}
+.settings-about-update-button .button-icon {
+	display: grid;
+	place-items: center;
+}
+.settings-about-update-button svg {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.8;
+}
+.settings-about-update-button .is-spinning {
+	animation: update-spin 0.9s linear infinite;
+}
+.settings-about p.settings-about-status {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	max-width: 100%;
+	padding: 6px 10px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	color: var(--muted);
+	background: rgba(255, 255, 255, 0.025);
+	font-size: 10px;
+	line-height: 1.4;
+}
+.settings-about p.settings-about-status.available {
+	border-color: var(--accent-border);
+	color: var(--accent);
+	background: var(--accent-surface);
+}
+.settings-about-status-icon {
+	display: grid;
+	flex: 0 0 auto;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	color: var(--accent);
+	background: var(--accent-surface);
+	font-size: 11px;
+	font-weight: 700;
+}
+.settings-about-progress {
+	width: 100%;
+	height: 5px;
+	border: 0;
+	border-radius: 999px;
+	overflow: hidden;
+	accent-color: var(--accent);
+}
+.settings-about-progress::-webkit-progress-bar {
+	background: var(--accent-surface);
+}
+.settings-about-progress::-webkit-progress-value {
+	border-radius: 999px;
+	background: var(--accent);
+	transition: width 0.2s ease;
+}
+@keyframes update-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.settings-about p {
+	margin: 0;
+	color: var(--muted);
+	font-size: 10px;
+}

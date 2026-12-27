@@ -1,0 +1,42 @@
+* {
+	box-sizing: border-box;
+}
+
+html {
+	scrollbar-color: var(--accent-border) #141815;
+	scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+::-webkit-scrollbar-track {
+	background: #141815;
+}
+::-webkit-scrollbar-thumb {
+	border: 2px solid #141815;
+	border-radius: 999px;
+	background: linear-gradient(180deg, var(--accent-border), var(--accent-strong));
+}
+::-webkit-scrollbar-thumb:hover {
+	background: var(--accent);
+}
+::-webkit-scrollbar-corner {
+	background: #101311;
+}
+
+body {
+	margin: 0;
+	min-width: 760px;
+	min-height: 100vh;
+	background: radial-gradient(ellipse at 82% 16%, var(--ambient-glow), transparent 34%), #101311;
+}
+
+button,
+select {
+	font: inherit;
+}
+button {
+	cursor: pointer;
+}

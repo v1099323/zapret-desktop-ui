@@ -1,22 +1,26 @@
 {
 	"name": "zapret-desktop-ui",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"private": true,
 	"main": "electron/main.cjs",
 	"scripts": {
 		"dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron . --dev\"",
 		"build": "vite build",
 		"build:win": "npm run build && electron-builder --win nsis",
-		"start": "electron ."
+		"start": "electron .",
+		"format": "prettier --write \"src/**/*.{js,jsx,css}\" \"electron/**/*.cjs\" vite.config.js"
 	},
 	"dependencies": {
+		"electron-updater": "6.8.11",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1"
 	},
 	"devDependencies": {
+		"@trivago/prettier-plugin-sort-imports": "^7.0.0",
 		"concurrently": "^9.1.2",
 		"electron": "^45.8.2",
 		"electron-builder": "^26.18.0",
+		"prettier": "^3.10.3",
 		"vite": "^6.0.5",
 		"wait-on": "^8.0.1"
 	},
@@ -24,9 +28,15 @@
 		"electron@45.8.2": true,
 		"esbuild@0.25.12": true
 	},
+	"overrides": {
+		"electron-updater": {
+			"semver": "7.8.6"
+		}
+	},
 	"build": {
 		"appId": "com.zapret.desktop",
 		"productName": "Zapret Desktop",
+		"artifactName": "Zapret-Desktop-Setup-${version}.${ext}",
 		"directories": {
 			"output": "release",
 			"buildResources": "build"
@@ -46,6 +56,11 @@
 			"perMachine": false,
 			"allowToChangeInstallationDirectory": true,
 			"createDesktopShortcut": true
+		},
+		"publish": {
+			"provider": "github",
+			"owner": "v1099323",
+			"repo": "zapret-desktop-ui"
 		}
 	}
 }

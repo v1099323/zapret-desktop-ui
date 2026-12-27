@@ -1,0 +1,7 @@
+require('./ipcAppUpdates.cjs')
+require('./ipcSettings.cjs')
+require('./ipcGithub.cjs')
+require('./ipcStrategies.cjs')
+require('./ipcModes.cjs')
+require('./ipcDiagnostics.cjs')
+require('./ipcWindow.cjs')
